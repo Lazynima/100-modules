@@ -1,0 +1,7 @@
+# Intentional test fixtures and vulnerability demo targets
+demo_target/*
+tests/*
+# Rule definitions contain regex pattern examples of vulnerability strings
+engine/rules.py
+# Local SQLite database
+*.db

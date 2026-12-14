@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="cipherlens-token" content="__CIPHERLENS_TOKEN__" />
+  <title>CipherLens Security Studio</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M12 2L4 5v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V5l-8-3z"/>
+            <circle cx="12" cy="11" r="2.6"/>
+            <path d="M12 13.6V17"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">CipherLens <span class="badge-ver">v1.0</span></div>
+          <div class="brand-sub">Local SAST · Entropy Secret Hunter · Crypto Workbench</div>
+        </div>
+      </div>
+
+      <nav class="nav-rail" role="tablist" aria-label="Studio Sections">
+        <button class="nav-pill active" data-tab="scanner" role="tab" aria-selected="true">Scanner</button>
+        <button class="nav-pill" data-tab="snippet" role="tab" aria-selected="false">Live Snippet</button>
+        <button class="nav-pill" data-tab="entropy" role="tab" aria-selected="false">Entropy Lab</button>
+        <button class="nav-pill" data-tab="crypto" role="tab" aria-selected="false">JWT &amp; Crypto</button>
+        <button class="nav-pill" data-tab="rules" role="tab" aria-selected="false">Rulebook</button>
+        <button class="nav-pill" data-tab="history" role="tab" aria-selected="false">History</button>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="status-chip" id="engineStatus">
+          <span class="pulse-dot"></span>
+          <span id="engineStatusText">Local Engine Ready</span>
+        </div>
+        <div class="theme-group" role="group" aria-label="Theme">
+          <button class="theme-btn active" data-theme-set="obsidian" title="Obsidian Dark">Obsidian</button>
+          <button class="theme-btn" data-theme-set="emerald" title="Emerald Ops">Ops</button>
+          <button class="theme-btn" data-theme-set="daylight" title="Daylight">Light</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="tab-panel active" id="tab-scanner">
+        <div class="command-bar card">
+          <div class="cmd-input-wrap">
+            <label for="scanPathInput" class="sr-only">Local Directory or File Path</label>
+            <input id="scanPathInput" type="text" class="input-mono" placeholder="Enter local folder or file path to audit (e.g. C:\Projects\my-app)..." />
+          </div>
+          <label class="toggle-chip" title="Detect unknown high-entropy tokens via Shannon entropy">
+            <input id="entropyToggle" type="checkbox" checked />
+            <span>Shannon Entropy</span>
+          </label>
+          <button id="btnScanPath" class="btn btn-primary">Run Audit</button>
+          <button id="btnScanDemo" class="btn btn-accent">Scan Demo Microservice</button>
+          <button id="btnScanSelf" class="btn btn-ghost">Self-Audit</button>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="card score-card">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 120 120" class="score-ring">
+                <circle cx="60" cy="60" r="50" class="ring-bg" />
+                <circle cx="60" cy="60" r="50" class="ring-fg" id="scoreRingFg" />
+              </svg>
+              <div class="ring-center">
+                <div class="score-num" id="scoreNumber">--</div>
+                <div class="score-grade" id="scoreGrade">READY</div>
+              </div>
+            </div>
+            <div class="score-meta">
+              <div class="meta-title" id="scanTargetLabel">No active scan yet</div>
+              <div class="meta-sub" id="scanCoverageLabel">Click "Scan Demo Microservice" or enter any local project path.</div>
+              <div class="drift-row" id="driftBadges"></div>
+              <div class="export-row">
+                <button class="btn-xs" data-export="sarif" id="btnExpSarif" disabled>SARIF 2.1</button>
+                <button class="btn-xs" data-export="html" id="btnExpHtml" disabled>HTML Report</button>
+                <button class="btn-xs" data-export="md" id="btnExpMd" disabled>Markdown</button>
+                <button class="btn-xs" data-export="json" id="btnExpJson" disabled>JSON</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sev-cards">
+            <button class="card sev-card sev-critical" data-sev-filter="CRITICAL">
+              <span class="sev-label">Critical</span>
+              <strong class="sev-count" id="countCritical">0</strong>
+            </button>
+            <button class="card sev-card sev-high" data-sev-filter="HIGH">
+              <span class="sev-label">High</span>
+              <strong class="sev-count" id="countHigh">0</strong>
+            </button>
+            <button class="card sev-card sev-medium" data-sev-filter="MEDIUM">
+              <span class="sev-label">Medium</span>
+              <strong class="sev-count" id="countMedium">0</strong>
+            </button>
+            <button class="card sev-card sev-low" data-sev-filter="LOW">
+              <span class="sev-label">Low</span>
+              <strong class="sev-count" id="countLow">0</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="insights-grid">
+          <div class="card panel-box">
+            <div class="panel-head">
+              <h2>File Risk Hotspots</h2>
+              <button id="btnClearFileFilter" class="btn-xs hidden">Clear File Filter</button>
+            </div>
+            <div id="hotspotsList" class="hotspots-list">
+              <div class="empty-muted">Run a scan to inspect highest-risk files.</div>
+            </div>
+          </div>
+          <div class="card panel-box">
+            <div class="panel-head">
+              <h2>OWASP &amp; Category Breakdown</h2>
+              <span class="meta-pill" id="totalFindingsBadge">0 findings</span>
+            </div>
+            <div id="owaspChart" class="owasp-chart">
+              <div class="empty-muted">Category and OWASP Top 10 telemetry will appear here.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="findings-workspace">
+          <div class="card findings-list-pane">
+            <div class="filter-bar">
+              <input id="findingSearch" type="text" class="input-sm" placeholder="Filter by rule, file, CWE, or title..." />
+              <select id="severityFilter" class="select-sm">
+                <option value="ALL">All Severities</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+              </select>
+              <select id="categoryFilter" class="select-sm">
+                <option value="ALL">All Categories</option>
+              </select>
+            </div>
+            <div id="findingsList" class="findings-scroll">
+              <div class="empty-muted">No findings loaded. Launch a demo or local directory scan above.</div>
+            </div>
+          </div>
+
+          <div class="card inspector-pane" id="inspectorPane">
+            <div class="empty-inspector" id="inspectorEmpty">
+              <h3>Evidence &amp; Remediation Inspector</h3>
+              <p>Select any finding on the left to view the redacted evidence line, CWE/OWASP context, and exact remediation guidance.</p>
+            </div>
+            <div class="inspector-body hidden" id="inspectorBody">
+              <div class="insp-top">
+                <span class="sev-pill" id="inspSeverity">CRITICAL</span>
+                <span class="mono-pill" id="inspRuleId">CL-SEC-001</span>
+                <span class="mono-pill" id="inspCwe">CWE-798</span>
+                <span class="mono-pill hidden" id="inspEntropy"></span>
+              </div>
+              <h3 class="insp-title" id="inspTitle">Finding Title</h3>
+              <div class="insp-loc" id="inspLocation">file.py:12</div>
+              <div class="insp-owasp" id="inspOwasp">OWASP Top 10</div>
+
+              <div class="section-label">Code Evidence (Secrets Automatically Redacted)</div>
+              <div class="code-viewer" id="inspCode"></div>
+
+              <div class="section-label">Risk Analysis</div>
+              <p class="insp-desc" id="inspDesc"></p>
+
+              <div class="remediation-box">
+                <div class="rem-head">
+                  <span>Recommended Fix</span>
+                  <button id="btnCopyFix" class="btn-xs">Copy Fix</button>
+                </div>
+                <p id="inspFix"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-snippet">
+        <div class="card panel-box">
+          <div class="panel-head">
+            <div>
+              <h2>Instant Code &amp; Diff Security Auditor</h2>
+              <div class="sub-text">Paste code from any PR, config, or script for sub-10ms local SAST + secret detection.</div>
+            </div>
+            <div class="row-gap">
+              <input id="snippetFilename" type="text" class="input-sm mono-w" value="auth_handler.js" />
+              <button id="btnLoadSampleSnippet" class="btn btn-ghost">Load Sample</button>
+              <button id="btnAuditSnippet" class="btn btn-primary">Audit Snippet (Ctrl+Enter)</button>
+            </div>
+          </div>
+          <textarea id="snippetInput" class="code-textarea" rows="12" spellcheck="false" placeholder="Paste JavaScript, TypeScript, Python, SQL, or .env content here..."></textarea>
+          <div id="snippetResultSummary" class="snippet-summary"></div>
+          <div id="snippetFindings" class="snippet-findings"></div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-entropy">
+        <div class="two-col">
+          <div class="card panel-box">
+            <h2>Shannon Entropy &amp; Strength Analyzer</h2>
+            <div class="sub-text">Measure randomness per character, effective entropy bits, and offline GPU crack time.</div>
+            <input id="entropyInput" type="text" class="input-mono" placeholder="Type or paste a password, API key, or token..." />
+            <div class="entropy-meter-track">
+              <div class="entropy-meter-fill" id="entropyBarFill"></div>
+            </div>
+            <div class="kv-grid" id="entropyStats">
+              <div class="kv-box"><span>Strength</span><strong id="entStrength">—</strong></div>
+              <div class="kv-box"><span>Shannon H</span><strong id="entShannon">0.00 bits/char</strong></div>
+              <div class="kv-box"><span>Effective Bits</span><strong id="entBits">0 bits</strong></div>
+              <div class="kv-box"><span>Charset</span><strong id="entCharset">—</strong></div>
+              <div class="kv-box"><span>Offline GPU (10B/s)</span><strong id="entOffline">—</strong></div>
+              <div class="kv-box"><span>Online Throttled</span><strong id="entOnline">—</strong></div>
+            </div>
+            <div class="section-label">Character Frequency Distribution</div>
+            <div id="entFreqBars" class="freq-bars"></div>
+          </div>
+
+          <div class="card panel-box">
+            <div class="panel-head">
+              <div>
+                <h2>CSPRNG Credential Generator</h2>
+                <div class="sub-text">Generated locally using Python's OS-backed <code>secrets</code> module.</div>
+              </div>
+              <div class="row-gap">
+                <select id="keygenLength" class="select-sm">
+                  <option value="24">24 chars</option>
+                  <option value="32" selected>32 chars</option>
+                  <option value="48">48 chars</option>
+                  <option value="64">64 chars</option>
+                </select>
+                <button id="btnGenerateKeys" class="btn btn-primary">Regenerate</button>
+              </div>
+            </div>
+            <div id="keygenOutput" class="keygen-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-crypto">
+        <div class="two-col">
+          <div class="card panel-box">
+            <div class="panel-head">
+              <div>
+                <h2>JWT Inspector &amp; Security Auditor</h2>
+                <div class="sub-text">Decode claims locally and flag <code>alg: none</code>, missing <code>exp</code>, or sensitive claims.</div>
+              </div>
+              <button id="btnSampleJwt" class="btn btn-ghost">Load Unsafe Sample</button>
+            </div>
+            <textarea id="jwtInput" class="code-textarea" rows="4" spellcheck="false" placeholder="Paste JWT (eyJhbGciOi...)..."></textarea>
+            <button id="btnInspectJwt" class="btn btn-primary">Inspect JWT</button>
+            <div id="jwtError" class="error-banner hidden"></div>
+            <div id="jwtWarnings" class="jwt-warnings"></div>
+            <div class="jwt-json-grid">
+              <div>
+                <div class="section-label">Header</div>
+                <pre id="jwtHeader" class="json-pre">{}</pre>
+              </div>
+              <div>
+                <div class="section-label">Payload</div>
+                <pre id="jwtPayload" class="json-pre">{}</pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="card panel-box">
+            <h2>Cryptographic Hash, HMAC &amp; Encoding Lab</h2>
+            <div class="sub-text">Real-time SHA-256, SHA-512, BLAKE2b, Base64/URL, Hex, and HMAC-SHA256.</div>
+            <textarea id="hashInput" class="code-textarea" rows="4" spellcheck="false" placeholder="Enter plaintext payload to hash or encode..."></textarea>
+            <input id="hmacKeyInput" type="text" class="input-mono" placeholder="Optional HMAC-SHA256 secret key..." />
+            <button id="btnComputeHash" class="btn btn-primary">Compute Digests</button>
+            <div id="hashResults" class="keygen-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-rules">
+        <div class="card panel-box">
+          <div class="panel-head">
+            <div>
+              <h2>Detection Rulebook</h2>
+              <div class="sub-text">All signature rules, SAST vulnerability sinks, and Shannon entropy heuristics loaded in this engine.</div>
+            </div>
+            <input id="ruleSearch" type="text" class="input-sm mono-w" placeholder="Search rules by ID, CWE, or topic..." />
+          </div>
+          <div id="rulesGrid" class="rules-grid"></div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-history">
+        <div class="card panel-box">
+          <div class="panel-head">
+            <div>
+              <h2>SQLite Scan History &amp; Drift Ledger</h2>
+              <div class="sub-text">Tracks security scores and finding counts locally across every audited repository.</div>
+            </div>
+            <div class="row-gap">
+              <button id="btnRefreshHistory" class="btn btn-ghost">Refresh</button>
+              <button id="btnClearHistory" class="btn btn-danger">Clear History</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Timestamp</th>
+                  <th>Target</th>
+                  <th>Score</th>
+                  <th>Critical</th>
+                  <th>High</th>
+                  <th>Medium</th>
+                  <th>Low</th>
+                  <th>Files</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody">
+                <tr><td colspan="10" class="empty-muted">No scans recorded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
