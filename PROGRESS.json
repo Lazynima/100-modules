@@ -1,0 +1,27 @@
+﻿{
+  "project": "100-Days-Modular-Forge",
+  "owner": "Enima",
+  "goal": "100 consecutive days of self-contained, tested, portfolio-grade software modules and mini-systems",
+  "currentDay": 2,
+  "completedCount": 2,
+  "days": [
+    {
+      "day": 1,
+      "slug": "day-001-kadence-chess-electron",
+      "title": "Kadence Chess Electron",
+      "track": "Systems, Algorithms & Game Engines",
+      "stack": ["Electron", "JavaScript", "SQLite", "Stockfish", "HTML/CSS"],
+      "status": "completed",
+      "summary": "Desktop Chess.com game sync, multi-branch variation tree, Stockfish accuracy/classification review engine, and multi-theme board UI."
+    },
+    {
+      "day": 2,
+      "slug": "day-002-chess-bitboard-engine",
+      "title": "Zero-Dependency Chess Engine & Perft Sandbox",
+      "track": "Systems, Algorithms & Game Engines",
+      "stack": ["JavaScript (ESM)", "Node.js", "HTML5", "CSS3"],
+      "status": "completed",
+      "summary": "Complete legal chess move generator (pins, checks, castling, en passant, promotions), Perft benchmark suite, Negamax Alpha-Beta AI, and interactive dark-mode web board."
+    }
+  ]
+}

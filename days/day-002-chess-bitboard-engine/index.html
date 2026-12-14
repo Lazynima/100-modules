@@ -1,0 +1,161 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Day 002 — Zero-Dependency Chess Engine & Perft Sandbox</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: #161b22;
+      --elevated: #1f2630;
+      --border: #2d3643;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3fb950;
+      --accent-soft: rgba(63, 185, 80, 0.16);
+      --sq-light: #d7ccb8;
+      --sq-dark: #7a8f72;
+      --sq-selected: rgba(245, 197, 66, 0.55);
+      --sq-last: rgba(63, 185, 80, 0.42);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 512px 380px;
+      gap: 20px;
+      max-width: 940px;
+      width: 100%;
+    }
+    .board-frame {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 14px 34px rgba(0,0,0,0.45);
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 60px);
+      grid-template-rows: repeat(8, 60px);
+      border-radius: 6px;
+      overflow: hidden;
+      user-select: none;
+    }
+    .sq {
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      cursor: pointer;
+      position: relative;
+    }
+    .sq.light { background: var(--sq-light); color: #111; }
+    .sq.dark { background: var(--sq-dark); color: #111; }
+    .sq.selected::after, .sq.last::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .sq.selected::after { background: var(--sq-selected); }
+    .sq.last::after { background: var(--sq-last); }
+    .sq.legal::before {
+      content: "";
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(20, 24, 30, 0.35);
+      position: absolute;
+      z-index: 2;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 { font-size: 16px; margin: 0; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, select, input {
+      background: var(--elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent-soft); border-color: var(--accent); color: #7ee787; font-weight: 600; }
+    input { width: 100%; font-family: monospace; font-size: 12px; }
+    .card {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .moves {
+      max-height: 150px;
+      overflow-y: auto;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div class="board-frame">
+      <div id="board" class="board"></div>
+    </div>
+    <div class="panel">
+      <div>
+        <h1>Day 002 · Chess Engine & Perft Sandbox</h1>
+        <div id="status" class="sub">White to move</div>
+      </div>
+
+      <div class="row">
+        <button id="btnReset" class="primary">New Game</button>
+        <button id="btnUndo">Undo</button>
+        <button id="btnAiMove">AI Move</button>
+        <select id="depthSelect">
+          <option value="2">Depth 2 (Fast)</option>
+          <option value="3" selected>Depth 3 (Balanced)</option>
+          <option value="4">Depth 4 (Deep)</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <input id="fenInput" placeholder="Paste FEN..." />
+        <button id="btnLoadFen">Load FEN</button>
+      </div>
+
+      <div class="row">
+        <button id="btnPerft3">Run Perft(3)</button>
+        <button id="btnPerft4">Run Perft(4)</button>
+      </div>
+
+      <div id="telemetry" class="card">Engine ready. Click a piece or run Perft.</div>
+      <div id="moveLog" class="card moves">Moves: —</div>
+    </div>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
